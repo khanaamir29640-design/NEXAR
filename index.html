@@ -144,6 +144,91 @@ function sendMessage(){
  input.value="";
  reply(text);
 }
+/* NEXAR MEMORY SYSTEM V1 */
+
+const nexarOriginalReply = reply;
+const nexarOriginalSpeak = speak;
+
+let nexarHistory = [];
+
+try {
+  const saved = localStorage.getItem("NEXAR_MEMORY");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed)) nexarHistory = parsed;
+  }
+} catch (e) {
+  nexarHistory = [];
+}
+
+function nexarRenderHistory() {
+  chat.innerHTML = "";
+
+  nexarHistory.forEach(item => {
+    const line = document.createElement("div");
+    const label = document.createElement("b");
+    const message = document.createElement("div");
+
+    label.textContent = item.role + ":";
+    message.textContent = item.text;
+
+    line.appendChild(label);
+    line.appendChild(message);
+    line.style.marginBottom = "14px";
+    chat.appendChild(line);
+  });
+}
+
+function nexarSaveMessage(role, text) {
+  nexarHistory.push({
+    role: role,
+    text: String(text),
+    time: new Date().toISOString()
+  });
+
+  nexarHistory = nexarHistory.slice(-40);
+
+  try {
+    localStorage.setItem(
+      "NEXAR_MEMORY",
+      JSON.stringify(nexarHistory)
+    );
+  } catch (e) {
+    console.log("Memory storage unavailable");
+  }
+
+  nexarRenderHistory();
+}
+
+// User messages save
+reply = function(text) {
+  nexarSaveMessage("आप", text);
+  nexarOriginalReply(text);
+};
+
+// NEXAR replies save
+speak = function(text) {
+  nexarOriginalSpeak(text);
+  nexarSaveMessage("NEXAR", text);
+};
+
+// Restore previous conversation
+if (nexarHistory.length > 0) {
+  nexarRenderHistory();
+}
+
+// Clear memory button
+const clearMemoryButton = document.createElement("button");
+clearMemoryButton.textContent = "🗑 बातचीत साफ करें";
+
+clearMemoryButton.onclick = function() {
+  nexarHistory = [];
+  localStorage.removeItem("NEXAR_MEMORY");
+  chat.textContent = "NEXAR: Memory साफ कर दी गई है।";
+};
+
+chat.insertAdjacentElement("afterend", clearMemoryButton);
+  
 </script>
 </body>
 </html>
